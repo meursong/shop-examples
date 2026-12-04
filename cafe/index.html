@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>느린창 커피</title>
+<meta name="description" content="예시로 만든 가상의 동네 카페 홈페이지입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bottle: #1F3A2E;
+    --bottle-2: #2C4D3E;
+    --plaster: #EEF0EA;
+    --light: #F6E7A8;
+    --bean: #3B2418;
+    --enamel: #2F5DA8;
+    --ink: #1A1F1C;
+    --muted: #5B655F;
+    --line: #D4D9D0;
+    --sun-x: 30%;
+    --sun-tilt: -18deg;
+    --sun-alpha: .62;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--plaster); color: var(--ink);
+    font: 400 16px/1.65 "IBM Plex Sans KR", system-ui, sans-serif;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--enamel); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 20px; }
+
+  /* 첫 화면: 벽에 드는 창문 빛. 지금 시각에 따라 빛의 자리와 색이 바뀐다 */
+  .wall {
+    position: relative; overflow: hidden; min-height: min(92svh, 760px);
+    background: var(--bottle); color: var(--plaster);
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .sun {
+    position: absolute; inset: -10% -30%;
+    background:
+      linear-gradient(90deg, transparent 0 6%, rgba(31,58,46,.9) 6% 8%, transparent 8% 50%, rgba(31,58,46,.9) 50% 52%, transparent 52%),
+      linear-gradient(0deg, transparent 0 46%, rgba(31,58,46,.9) 46% 48.5%, transparent 48.5%),
+      var(--light);
+    background-size: 100% 100%;
+    clip-path: polygon(var(--sun-x) 8%, calc(var(--sun-x) + 34%) 8%, calc(var(--sun-x) + 52%) 70%, calc(var(--sun-x) + 18%) 70%);
+    transform: rotate(var(--sun-tilt));
+    opacity: var(--sun-alpha);
+    filter: blur(1.5px);
+    -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 78%); mask-image: linear-gradient(180deg, #000 30%, transparent 78%);
+    transition: opacity 1.6s ease;
+  }
+  .wall.dim .sun { opacity: .28; background-color: #E9B872; }
+  .shelf {
+    position: absolute; left: 20px; right: 20px; top: 30%;
+    height: 6px; background: var(--bean); border-radius: 2px;
+    box-shadow: 0 10px 18px rgba(0,0,0,.25);
+  }
+  .cup { position: absolute; top: calc(30% - 46px); left: 22%; width: 54px; height: 46px; }
+  .cup .body { position: absolute; bottom: 0; left: 0; width: 44px; height: 38px; background: var(--enamel); border-radius: 4px 4px 12px 12px; }
+  .cup .rim { position: absolute; top: 8px; left: -2px; width: 48px; height: 5px; background: #fff; border-radius: 3px; opacity: .9; }
+  .cup .handle { position: absolute; right: 0; top: 16px; width: 14px; height: 16px; border: 4px solid var(--enamel); border-left: 0; border-radius: 0 10px 10px 0; }
+  .steam { position: absolute; bottom: 40px; left: 12px; width: 20px; height: 34px; }
+  .steam path { fill: none; stroke: rgba(238,240,234,.7); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: steam 3.2s ease-out .8s forwards; }
+  .steam path + path { animation-delay: 1.3s; }
+  @keyframes steam { to { stroke-dashoffset: 0; opacity: 0; } }
+  .jar { position: absolute; top: calc(30% - 62px); right: 24%; width: 34px; height: 62px; border-radius: 8px 8px 6px 6px; background: linear-gradient(180deg, rgba(238,240,234,.25) 0 30%, var(--bean) 30%); border: 2px solid rgba(238,240,234,.35); }
+
+  .hero-text { position: relative; padding: 0 20px 36px; max-width: 560px; margin: 0 auto; width: 100%; }
+  .status {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500;
+    background: rgba(238,240,234,.12); border: 1px solid rgba(238,240,234,.22);
+    padding: 6px 12px; border-radius: 999px; margin-bottom: 18px;
+  }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: #8FD19E; }
+  .status.closed i { background: #E7A0A0; }
+  h1 {
+    font-family: "Gowun Batang", serif; font-weight: 700; margin: 0;
+    font-size: clamp(44px, 13vw, 68px); line-height: 1.05; letter-spacing: -.01em;
+  }
+  .lede { margin: 14px 0 0; font-size: 17px; color: rgba(238,240,234,.82); max-width: 30em; }
+  .hero-actions { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
+  .btn {
+    appearance: none; border: 0; cursor: pointer; text-decoration: none;
+    font: 600 16px/1 "IBM Plex Sans KR", sans-serif; padding: 16px 22px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center; min-height: 52px;
+  }
+  .btn-primary { background: var(--light); color: var(--bean); }
+  .btn-ghost { background: transparent; color: var(--plaster); box-shadow: inset 0 0 0 1.5px rgba(238,240,234,.4); }
+
+  section { padding: 56px 0 8px; }
+  h2 { font-family: "Gowun Batang", serif; font-size: 28px; line-height: 1.25; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+
+  /* 오늘의 원두 */
+  .bean-card {
+    display: grid; grid-template-columns: 92px 1fr; gap: 18px; align-items: center;
+    padding: 20px; background: #fff; border-radius: 18px; border: 1px solid var(--line);
+  }
+  .bag { width: 92px; height: 112px; position: relative; }
+  .bag .paper { position: absolute; inset: 10px 6px 0; background: #C9B48D; border-radius: 4px 4px 8px 8px; }
+  .bag .fold { position: absolute; left: 6px; right: 6px; top: 0; height: 18px; background: #B59F76; border-radius: 4px; }
+  .bag .label { position: absolute; left: 16px; right: 16px; top: 40px; height: 44px; background: var(--plaster); border-radius: 3px; display: grid; place-items: center; font: 700 11px/1.2 "Gowun Batang", serif; color: var(--bottle); text-align: center; }
+  .bean-card h3 { margin: 0; font-size: 19px; }
+  .notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .notes li { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--plaster); color: var(--bottle); }
+  .origin { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+
+  /* 메뉴 */
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; }
+  .tab {
+    appearance: none; border: 0; cursor: pointer; font: 500 15px/1 "IBM Plex Sans KR", sans-serif;
+    padding: 12px 16px; border-radius: 999px; background: transparent; color: var(--muted); white-space: nowrap;
+  }
+  .tab[aria-selected="true"] { background: var(--bottle); color: var(--plaster); }
+  .menu { list-style: none; margin: 0; padding: 0; }
+  .menu li {
+    display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 16px 2px;
+    border-bottom: 1px solid var(--line);
+  }
+  .menu b { font-weight: 600; }
+  .menu .price { font-variant-numeric: tabular-nums; }
+  .menu small { grid-column: 1; color: var(--muted); font-size: 14px; }
+  .menu .add {
+    grid-column: 2; grid-row: 1 / span 2; align-self: center;
+    appearance: none; border: 1.5px solid var(--bottle); background: transparent; color: var(--bottle);
+    width: 36px; height: 36px; border-radius: 50%; font-size: 20px; cursor: pointer; line-height: 1;
+  }
+  .menu .meta { display: flex; justify-content: space-between; gap: 12px; }
+
+  /* 찾아오는 길 */
+  .visit { display: grid; gap: 14px; }
+  .map {
+    height: 180px; border-radius: 18px; position: relative; overflow: hidden;
+    background:
+      linear-gradient(90deg, transparent 47%, #fff 47% 53%, transparent 53%),
+      linear-gradient(0deg, transparent 38%, #fff 38% 44%, transparent 44%),
+      linear-gradient(28deg, transparent 70%, #fff 70% 73%, transparent 73%),
+      #DDE4D6;
+  }
+  .pin { position: absolute; left: 53%; top: 24%; width: 26px; height: 26px; background: var(--bottle); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 0 0 6px rgba(31,58,46,.18); }
+  dl.hours { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 0; }
+  dl.hours dt { color: var(--muted); }
+  dl.hours dd { margin: 0; }
+  dl.hours .today { font-weight: 600; color: var(--bottle); }
+
+  /* 주문 바 · 시트 */
+  .orderbar {
+    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+    max-width: 536px; margin: 0 auto; z-index: 5;
+    display: none; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--bottle); color: var(--plaster); padding: 10px 10px 10px 18px; border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(31,58,46,.35);
+  }
+  .orderbar.show { display: flex; }
+  .orderbar .btn { min-height: 44px; padding: 12px 18px; }
+  .sheet-back { position: fixed; inset: 0; background: rgba(26,31,28,.45); z-index: 9; display: none; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; max-width: 560px; margin: 0 auto;
+    background: var(--plaster); border-radius: 22px 22px 0 0; padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+    transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.8,.2,1);
+  }
+  .sheet.open { transform: none; }
+  .sheet-back.open { display: block; }
+  .grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
+  .sheet h3 { font-family: "Gowun Batang", serif; font-size: 22px; margin: 0 0 12px; }
+  .lines { list-style: none; padding: 0; margin: 0 0 16px; }
+  .lines li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+  .times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 18px; }
+  .times button {
+    appearance: none; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; padding: 12px 0;
+    font: 500 15px/1 "IBM Plex Sans KR", sans-serif; cursor: pointer; color: var(--ink);
+  }
+  .times button[aria-pressed="true"] { border-color: var(--bottle); background: var(--bottle); color: var(--plaster); }
+  .sheet .btn-primary { width: 100%; background: var(--bottle); color: var(--plaster); }
+  .done { text-align: center; padding: 18px 0 6px; }
+  .done .num { font: 700 56px/1 "Gowun Batang", serif; color: var(--bottle); margin: 8px 0; }
+
+  footer { margin-top: 64px; padding: 28px 0 120px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  footer .maker { display: block; margin-top: 10px; color: var(--bottle); font-weight: 600; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .steam path { animation: none; opacity: 0; }
+    .sheet, .sun { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wall" id="wall">
+  <div class="sun" aria-hidden="true"></div>
+  <div class="shelf" aria-hidden="true"></div>
+  <div class="cup" aria-hidden="true">
+    <svg class="steam" viewBox="0 0 20 34"><path d="M6 32c-4-6 4-10 0-16S8 6 6 2"/><path d="M14 32c-4-6 4-10 0-16s2-10 0-14"/></svg>
+    <div class="body"></div><div class="rim"></div><div class="handle"></div>
+  </div>
+  <div class="jar" aria-hidden="true"></div>
+
+  <div class="hero-text">
+    <p class="status" id="status"><i></i><span>영업 시간을 확인하고 있어요</span></p>
+    <h1>느린창<br>커피</h1>
+    <p class="lede">망원동 골목 2층, 오후 볕이 길게 드는 창가에서 직접 볶은 원두로 내립니다.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#menu">메뉴 보고 미리 주문</a>
+      <a class="btn btn-ghost" href="#visit">찾아오는 길</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section aria-labelledby="bean-h">
+    <h2 id="bean-h">이번 주 원두</h2>
+    <p class="sub">매주 화요일에 새로 볶습니다. 200g 봉투로도 팔아요.</p>
+    <div class="bean-card">
+      <div class="bag" aria-hidden="true"><div class="paper"></div><div class="fold"></div><div class="label">느린창<br>No.47</div></div>
+      <div>
+        <h3>에티오피아 구지 함벨라</h3>
+        <p class="origin">워시드 · 라이트 로스트 · 12월 2일 볶음</p>
+        <ul class="notes"><li>살구</li><li>홍차</li><li>꿀</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="menu" aria-labelledby="menu-h">
+    <h2 id="menu-h">메뉴</h2>
+    <p class="sub">+ 를 눌러 담고, 가는 길에 미리 주문해 두세요.</p>
+    <div class="tabs" role="tablist" aria-label="메뉴 종류">
+      <button class="tab" role="tab" aria-selected="true" data-tab="coffee">커피</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="tea">차·음료</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="bake">구움과자</button>
+    </div>
+    <ul class="menu" id="menu-list" role="tabpanel"></ul>
+  </section>
+
+  <section id="visit" aria-labelledby="visit-h">
+    <h2 id="visit-h">찾아오는 길</h2>
+    <p class="sub">서울 마포구 망원로 ○○길 12, 2층 (예시 주소)</p>
+    <div class="visit">
+      <div class="map" role="img" aria-label="골목 지도 예시"><span class="pin"></span></div>
+      <dl class="hours" id="hours">
+        <dt data-d="1">월</dt><dd data-d="1">쉽니다</dd>
+        <dt data-d="2">화–금</dt><dd data-d="2">11:00 – 21:00</dd>
+        <dt data-d="6">토·일</dt><dd data-d="6">12:00 – 20:00</dd>
+      </dl>
+    </div>
+  </section>
+
+  <footer>
+    이 가게는 홈페이지 예시로 지은 가상의 카페입니다. 주문·예약은 실제로 이루어지지 않습니다.
+    <a class="maker" href="../">이런 홈페이지를 만드는 사람 보기</a>
+  </footer>
+</main>
+
+<div class="orderbar" id="orderbar" aria-live="polite">
+  <span id="orderbar-text">1잔 담았어요</span>
+  <button class="btn btn-primary" id="open-sheet">주문 확인</button>
+</div>
+
+<div class="sheet-back" id="sheet-back"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h" hidden>
+  <div class="grip"></div>
+  <div id="sheet-body"></div>
+</div>
+
+<script>
+const MENU = {
+  coffee: [
+    ['오늘의 필터 커피', 6000, '이번 주 원두를 한 잔씩 내립니다'],
+    ['아메리카노', 4800, '고소한 하우스 블렌드'],
+    ['플랫 화이트', 5500, '우유를 적게, 커피 맛을 진하게'],
+    ['창가 라떼', 6200, '흑설탕 시럽과 시나몬 한 꼬집'],
+  ],
+  tea: [
+    ['유자 캐모마일', 5800, '국산 유자청을 직접 담급니다'],
+    ['호지차 라떼', 6000, '볶은 녹차의 구수한 맛'],
+    ['레몬 에이드', 5500, '레몬을 그날 짜서'],
+  ],
+  bake: [
+    ['갈색 버터 휘낭시에', 3200, '아침마다 굽고, 오후에 동나요'],
+    ['무화과 스콘', 3800, '클로티드 크림 곁들임'],
+    ['바스크 치즈케이크', 6500, '한 조각, 주말만'],
+  ],
+};
+const won = n => n.toLocaleString('ko-KR') + '원';
+const cart = [];
+const list = document.getElementById('menu-list');
+
+function renderMenu(key) {
+  list.innerHTML = MENU[key].map(([name, price, note], i) => `
+    <li>
+      <div class="meta"><b>${name}</b><span class="price">${won(price)}</span></div>
+      <small>${note}</small>
+    </li>`).join('');
+  list.querySelectorAll('li').forEach((li, i) => {
+    const b = document.createElement('button');
+    b.className = 'add'; b.type = 'button'; b.textContent = '+';
+    b.setAttribute('aria-label', MENU[key][i][0] + ' 담기');
+    b.onclick = () => { cart.push(MENU[key][i]); updateBar(); };
+        li.appendChild(b);
+  });
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  renderMenu(t.dataset.tab);
+});
+renderMenu('coffee');
+
+const bar = document.getElementById('orderbar');
+function updateBar() {
+  const total = cart.reduce((s, x) => s + x[1], 0);
+  document.getElementById('orderbar-text').textContent = `${cart.length}개 담았어요 · ${won(total)}`;
+  bar.classList.toggle('show', cart.length > 0);
+}
+
+// 주문 시트: 화면만 보여 주는 예시. 실제로 저장하거나 보내지 않는다
+const sheet = document.getElementById('sheet'), back = document.getElementById('sheet-back'), body = document.getElementById('sheet-body');
+function openSheet() {
+  const total = cart.reduce((s, x) => s + x[1], 0);
+  const now = new Date(), base = Math.ceil(now.getTime() / 300000) * 300000, slots = [10, 20, 30, 45].map(m => { const d = new Date(base + m * 60000); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; });
+  body.innerHTML = `
+    <h3 id="sheet-h">언제 오세요?</h3>
+    <ul class="lines">${cart.map(x => `<li><span>${x[0]}</span><span>${won(x[1])}</span></li>`).join('')}
+      <li><b>합계</b><b>${won(total)}</b></li></ul>
+    <div class="times" role="group" aria-label="찾으러 올 시간">${slots.map((s, i) => `<button type="button" aria-pressed="${i === 1}">${s}</button>`).join('')}</div>
+    <button class="btn btn-primary" id="place">주문하기</button>`;
+  body.querySelectorAll('.times button').forEach(b => b.onclick = () => body.querySelectorAll('.times button').forEach(x => x.setAttribute('aria-pressed', x === b)));
+  body.querySelector('#place').onclick = () => {
+    const t = body.querySelector('.times [aria-pressed="true"]').textContent;
+    body.innerHTML = `<div class="done"><h3 id="sheet-h">주문했어요</h3><p>${t}에 창가 자리 쪽 픽업대에 놓아 둘게요.</p><div class="num">47</div><p class="sub">주문 번호 · 예시 화면이라 실제 주문은 들어가지 않아요</p><button class="btn btn-primary" id="close">닫기</button></div>`;
+    cart.length = 0; updateBar();
+    body.querySelector('#close').onclick = closeSheet;
+  };
+  sheet.hidden = false;
+  requestAnimationFrame(() => { sheet.classList.add('open'); back.classList.add('open'); });
+  body.querySelector('button').focus();
+}
+function closeSheet() { sheet.classList.remove('open'); back.classList.remove('open'); setTimeout(() => sheet.hidden = true, 320); }
+document.getElementById('open-sheet').onclick = openSheet;
+back.onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+// 지금 시각에 맞춰 빛의 자리 · 영업 여부 · 오늘 요일 표시
+(function () {
+  const now = new Date(), q = new URLSearchParams(location.search);
+  const h = q.has('h') ? +q.get('h') : now.getHours() + now.getMinutes() / 60, day = q.has('d') ? +q.get('d') : now.getDay();
+  const wall = document.getElementById('wall');
+  const p = Math.min(Math.max((h - 8) / 10, 0), 1);          // 8시 → 18시
+  wall.style.setProperty('--sun-x', `${8 + p * 30}%`);
+  wall.style.setProperty('--sun-tilt', `${-28 + p * 30}deg`);
+  if (h < 7 || h >= 19) wall.classList.add('dim');
+  const open = day === 1 ? null : (day === 0 || day === 6) ? [12, 20] : [11, 21];
+  const st = document.getElementById('status');
+  const isOpen = open && h >= open[0] && h < open[1];
+  st.classList.toggle('closed', !isOpen);
+  st.querySelector('span').textContent = isOpen ? `지금 열려 있어요 · ${open[1]}시까지`
+    : open && h < open[0] ? `오늘 ${open[0]}시에 열어요` : day === 1 ? '월요일은 쉬어요' : '오늘은 문을 닫았어요';
+  const key = day === 1 ? '1' : (day === 0 || day === 6) ? '6' : '2';
+  document.querySelectorAll(`#hours [data-d="${key}"]`).forEach(n => n.classList.add('today'));
+})();
+</script>
+</body>
+</html>
